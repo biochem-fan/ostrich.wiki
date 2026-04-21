@@ -32,13 +32,13 @@ The hit images are written according to [the NeXus/NXmx standard](https://manual
 ## Data collection
 
 At SACLA, raw images are grouped into runs.
+A run is identified by a run number, while an image is identified by a tag number.
 Typically, a run consists of 5,000 exposed images.
-**MPCCD needs additional dark images at the beginning of every run.**
-The dark images are used to estimate and subtract the dark-current of the detector.
-**CITIUS, on the other hand, does not require dark images on user runs.**
-Dark calibration is done by the beam line engineers.
 
 Multiple runs are collected as long as the sample in the injector lasts. This is different from the standard practice at LCLS, where people tend to collect a long run with tens of thousands of images from a sample batch.
+
+**MPCCD needs additional dark images at the beginning of every run.**
+The dark images are used to estimate and subtract the dark-current of the detector.
 
 ```
 Run 1:  D1 D2 D3 ... D150 E1 E2 E3 ...................... E5000
@@ -48,12 +48,14 @@ Run 3:  D1 D2 D3 ... D150 E1 E2 E3 ...................... E5000
 (D: dark image, E: exposed image)
 ```
 
-A run is identified by a run number, while an image is identified by a tag number.
-
 You can change the number of dark and exposed images in a run by the "Run control GUI".
 However, we recommend you to stick to the default.
 Since images become available for processing only after the run has been completed, a bigger run means an increased latency of data processing.
-For MPCCD, you need at least 50 dark images in each run to get a reliable estimate of the dark current.
+MPCCD needs at least 50 dark images in each run to get a reliable estimate of the dark current.
+
+**CITIUS, on the other hand, does not require dark images on user runs.**
+Dark calibration is done by the beam line engineers.
+Dark images are simply ignored.
 
 ## Log in to the SACLA HPC
 
