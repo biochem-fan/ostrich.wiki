@@ -25,7 +25,7 @@ First of all, we recommend all users to read the following documentation.
 ## Contents
 
 Many pages are not ready yet.
-[The old wiki for the Cheetah-based pipeline](https://github.com/biochem-fan/cheetah/wiki) has these pages, but information there can be outdated.
+[The old wiki for the Cheetah-based pipeline](https://github.com/biochem-fan/cheetah/wiki) has more pages, but information there might be outdated.
 
 * Basics
    * [[Running the pipeline]]
@@ -33,8 +33,7 @@ Many pages are not ready yet.
    * [[Optimizing the result]]
    * SACLA HPC system
    * [[Online (realtime) analysis]]
-   * Working with MPCCD images
 
 * Advanced topics
-   * Time resolved experiments (without timing tool)
-   * Time resolved experiments (with timing tool)
+   * [Time resolved experiments (without timing tool)](https://github.com/biochem-fan/cheetah/wiki/Time-resolved-experiments-%28without-timing-tool%29) -- the content of the Cheetah tutorial remains valid
+   * [Time resolved experiments (with timing tool)](https://github.com/biochem-fan/cheetah/wiki/Time-resolved-experiments-%28with-timing-tool%29) -- the content of the Cheetah tutorial remains valid
