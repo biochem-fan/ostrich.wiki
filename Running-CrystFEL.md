@@ -31,6 +31,8 @@ We proceed as follows:
 4. index all images  
 5. refine detector metrology
 
+Note: due to the stochasticity in the algorithms and various changes to the software stack, you will probably get different values from the numbers in this tutorial. If your results are significantly different from the text, please contact me.
+
 ## Working locally (another choice)
 
 If you do not have a SACLA HPC account, you can download OSTRICH outputs from CXIDB #XXX (**TODO**).
@@ -55,27 +57,33 @@ The `-X` option enables you to use GUI applications (like `cell_explorer`).
 Open the OSTRICH GUI and select a few runs.
 Selecting `Check cell` in the right-click menu launches `cell_explorer` in the CrystFEL suite and shows the histogram of the unit cell parameters.
 
-**TODO**: Add a screenshot
+<img width="800" height="303" alt="cell_explorer" src="https://github.com/user-attachments/assets/27b860b8-e910-4c12-8dd7-1109b1d2c57e" />
 
 You can use the mouse wheel to zoom in and out.
 You can drag on the histogram to select a subregion of the histogram.
 Select the main peaks in the a, b, c, alpha, beta and gamma panels and press `Ctrl-F` (or `[Tools]-[Fit cell]` in the menu) to fit Gaussian distributions.
 
 Histogram bins are sometimes too wide (coarse) and the fit can be inaccurate.
+For example, the fitted standard deviation might be negative!
 Press `+` once or twice to make bins finer.
 If bins become too fine, press `-` to make them coarser.
 Adjust bins in each histograms (a, b, c, alpha, beta, gamma) and press `Ctrl-F` again to refresh fitting.
 
-Here we get the putative cell parameters 38.49, 78.96, 80.19, 89.83, 89.81, 89.84 (your values can be slightly different).
+Here we get the putative cell parameters 38.17, 79.45, 79.71, 89.83, 89.82, 89.88.
+We know this is a tetragonal lysozyme, so b must equal to c and all three angles must be 90.0.
+However, CrystFEL does not apply Bravais lattice constraints and report cells in the primitive setting when no prior cell information is provided.
+
+To go further, we should round these numbers to obey the tetragonal lattice constraints.
+We will use 79.6, 79.6, 38.2, 90, 90, 90.
 These values are not very accurate because the diffraction geometry has not been optimized yet.
-Also note that CrystFEL does not apply Bravais lattice constraints and report cells in the primitive setting when no prior cell information is provided.
+So we took only one digit after the decimal place.
 
 If you have a CCP4 license, you can use `othercell` by Phil Evans to explore the metric symmetry:
 
 ```sh
 $ othercell
 Type cell >>
-38.49 78.96 80.19 89.83 89.81 89.84
+38.2 79.5 79.7 89.8 89.8 89.9
 Type lattice type >>
 P
 Type target cell, or eof (control/D) for no target >>
@@ -83,8 +91,8 @@ Type target cell, or eof (control/D) for no target >>
 Lattice point group: P 4 2 2
  within angular tolerance    3.0 (reset with eg -tol[erance] 5)
 
-                      Lattice cell:    79.58   79.58   38.49      90.00   90.00   90.00
-Lattice unit cell after reindexing:    78.96   80.19   38.49      89.81   89.84   89.83
+                      Lattice cell:    79.60   79.60   38.20      90.00   90.00   90.00
+Lattice unit cell after reindexing:    79.50   79.70   38.20      89.80   89.90   89.80
 ```
 
 ## Optimization of the camera length and the beam center
@@ -92,7 +100,6 @@ Lattice unit cell after reindexing:    78.96   80.19   38.49      89.81   89.84 
 The camera length (detector distance) is usually 50.0 mm but can be larger to make room for e.g. excitation laser.
 You should ask the beam line staff to get the value for your experiment.
 Importantly, **the actual distance can vary more than 2 mm from the nominal value**.
-
 If the initial index rate in the OSTRICH GUI is lower than expected and/or the unit cell parameters are different from your expectation, the real distance is probably off.
 
 The camera length is the most unreliable parameter in a SFX experiment, followed by the beam center.
@@ -100,7 +107,7 @@ Thus, optimization of them is the first step of every beam time.
 For this, you need 300 - 500 indexable images.
 Here we use run 282019, which contains 479 hits in three files.
 
-First, make a `clen-test` directory and go there.
+First, make a `clen-test` directory and change to it.
 
 ```sh
 mkdir clen-test
@@ -116,7 +123,7 @@ ls ../282019-?/run*.h5 > 282019.lst
 Use the following one-liner to create many geometry files by varying camera lengths from 49.0 mm to 52.0 mm by 0.5 mm.
 
 ```sh
-cp ../282019-0/282019.geom orig.geom # all geometries are the same
+cp ../282019-0/282019.geom orig.geom # all geometries are idential so you can use one from any runs
 for len in `seq 490 5 520`; do sed 's/clen.*/clen = 0.0'$len'/' orig.geom > sacla-26apr-tutorial-$len.geom; done
 ```
 
@@ -134,15 +141,16 @@ unique_axis = c
 
 a = 79.6 A
 b = 79.6 A
-c = 39.2 A
+c = 38.2 A
 al = 90.0 deg  
 be = 90.0 deg  
 ga = 90.0 deg
 ```
 
-Unlike earlier versions, CrystFEL 0.12 respects the Bravais lattice constraints in indexing and cell refinement.
+Unlike earlier versions, CrystFEL 0.12 respects the Bravais lattice constraints in indexing and cell refinement when a cell file is specified.
 
-Submit indexing jobs. Copy `/home/sacla_sfx_app/packages/scripts/index-xg-p8-mille-clen.sh` and update the geometry file name.
+Submit indexing jobs.
+Copy `/home/sacla_sfx_app/packages/scripts/index-xg-p8-mille-clen.sh` and update the geometry file name in the `-g` argument to `indexamajig`.
 
 ```bash
 #!/bin/bash 
@@ -167,19 +175,22 @@ rm -f $OUTPUT
 indexamajig -i $TARGET.lst -o $OUTPUT -j 16 -g sacla-26apr-tutorial-$CLEN.geom -p ./sfx.cell --indexing=xgandalf --peaks=peakfinder8 --threshold=0 --min-pix-count=2 --local-bg-radius=3 --min-snr=5.0 --int-radius=3,4,7 --mille  --mille-file=$OUTPUT_MILLE
 ```
 
-and submit jobs:
+Submit jobs:
 
 ```bash
 for len in `seq 490 5 520`; do qsub -v TARGET=282019.lst,CLEN=$len index-xg-p8-mille-clen.sh; done
 ```
 
-If you are working not on SACLA HPC, but locally, try the following (much slower):
+If you are working not on SACLA HPC, but locally, run the following (much slower):
 
 ```bash
 for len in `seq 490 5 520`; do TARGET=282019.lst CLEN=$len sh index-xg-p8-mille-clen.sh; done
 ```
 
-Examine the indexing rate. The `index_rate` command is a bash function defined as follows.
+Wait a few minutes until all jobs finish.
+Use `qstat -u YOUR_ACCOUNT_NAME` to see the status of your jobs.
+
+Examine the indexing rate. The `index_rate` command is a bash function defined in our `setup.sh` as follows.
 
 ```bash
 index_rate() { for f in "$@";  do echo -n $f; awk '/Ev/ {ev +=1} /Cell/ {cell += 1} END{print " ", ev, cell, cell     * 100/ev}' $f; done }
@@ -315,7 +326,16 @@ qsub -v TARGET=282019.lst,MPX=2,LBG=3,THRESH=0,SNR=6.0 index-xg-p8.sh
 qsub -v TARGET=282019.lst,MPX=2,LBG=3,THRESH=0,SNR=6.5 index-xg-p8.sh
 ```
 
-SNR 6.0 looks good.
+```
+$ index_rate *.stream
+xg-282019-p8-th0-snr4.5-minpix2-lbg3.stream  479 465 97.0772
+xg-282019-p8-th0-snr5.0-minpix2-lbg3.stream  479 464 96.8685
+xg-282019-p8-th0-snr5.5-minpix2-lbg3.stream  479 465 97.0772
+xg-282019-p8-th0-snr6.0-minpix2-lbg3.stream  479 466 97.286
+xg-282019-p8-th0-snr6.5-minpix2-lbg3.stream  479 465 97.0772
+```
+
+SNR 6.0 looks the best.
 Let's test if a higher `threshold` is better.
 
 ```bash
@@ -324,10 +344,95 @@ qsub -v TARGET=282019.lst,MPX=2,LBG=3,THRESH=100,SNR=6.5 index-xg-p8.sh
 qsub -v TARGET=282019.lst,MPX=2,LBG=3,THRESH=100,SNR=5.5 index-xg-p8.sh
 ```
 
+```
+$ index_rate *th100*.stream
+xg-282019-p8-th100-snr5.5-minpix2-lbg3.stream  479 465 97.0772
+xg-282019-p8-th100-snr6.0-minpix2-lbg3.stream  479 466 97.286
+xg-282019-p8-th100-snr6.5-minpix2-lbg3.stream  479 465 97.0772
+```
+
 `threshold` does not matter in this case.
 
-Let's use `--snr=6.0 --threshold=0`.
+This concludes that the best spotfinding parameters are `--snr=6.0 --threshold=0 --min-pix-count=2 --local-bg-radius=3`.
 
 ## Bulk indexing and individual panel refinement
 
-**TODO**
+To refine individual panels, we need more indexed images.
+Let's process all images.
+
+```sh
+cd ..
+mkdir indexing
+cd indexing
+
+cp ../spotfinding-test/sfx.cell .
+ls ../*/run*.h5 | sort > Lysozyme.lst # make the run list
+ln -s ../clen-test2/sacla-26apr-tutorial-500-lv0.geom .
+
+# TODO: cp run*.sh here!
+
+vim run-index-cmd.sh # update spot finding parameters and geometry file name
+```
+
+Because this takes some time, we use more 10 full nodes from the `psmall` queue.
+Each node (48 cores) runs three sub-jobs, 16 cores each.
+
+```bash
+qsub -v TARGET=Lysozyme.lst,METHOD=xgandalf -q psmall -l nodes=10:ppn=48 run.sh
+```
+
+If the queue is busy and your job does not start, reduce 10 to a smaller number.
+You can also run this in your priority queue but do not use all nodes.
+Otherwise OSTRICH jobs will pile up.
+
+When the job is done, first tidy up the outputs.
+
+```bash
+mkdir parts mille
+mv run*.stream parts
+mv run*.bin parts
+```
+
+Combine all stream files and get a summary statistics.
+
+```bash
+$ cat parts/run2820*.stream > Lysozyme.stream
+$ summary_stream Lysozyme.stream
+
+12672
+13322
+ 79.28  79.28  38.03  90.00  90.00  90.00 sigma   0.09   0.09   0.06   0.00   0.00   0.00
+```
+
+`summary_stream` is defined in `setup.sh` and prints the number of indexed crystals, the number of hits, the unit cell parameters and their standard deviations.
+
+Perform detector alignment.
+
+```bash
+align_detector -g sacla-26apr-tutorial-500-lv0.geom -o sacla-26apr-tutorial-500-opt.geom mille/run2820{19..33}-*.bin -l1  --camera-length --panel-totals 2>&1 | tee sacla-26apr-tutorial-500-opt.log
+```
+
+The last run (282034) is excluded from the refinement to use it for cross-validation later.
+
+This will print the following warning but this can be safely ignored.
+We are combining results from multiple `indexamajig` runs, so the modification times are obviously different.
+
+> WARNING: The modification times of the Mille data files differ by more than one minute.
+> This suggests that they might have come from different runs of indexamajig.
+> If this is not the case, then there is no problem and you can ignore this warning.
+> However, if Mille files have been mixed up between indexamajig runs, then the detector alignment results will be wrong.
+
+The alignment should finish in a few seconds.
+The final lines print the applied corrections.
+
+```
+    Name   Tx (mm)  Ty (mm)  Tz (mm)           Rx        Ry        Rz
+   prb00:   -0.025    0.121   -0.089        0.000°    0.000°    0.045°
+   prb01:   -0.061    0.007   -0.089        0.000°    0.000°   -0.010°
+   prb02:   -0.069   -0.008   -0.089        0.000°    0.000°    0.030°
+   prb03:   -0.084    0.033   -0.089        0.000°    0.000°    0.091°
+   prb04:   -0.001   -0.001   -0.089        0.000°    0.000°   -0.015°
+   prb05:    0.038   -0.075   -0.089        0.000°    0.000°   -0.019°
+   prb06:    0.055   -0.066   -0.089        0.000°    0.000°   -0.056°
+   prb07:    0.104    0.024   -0.089        0.000°    0.000°   -0.066°
+```
