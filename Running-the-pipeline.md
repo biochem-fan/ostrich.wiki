@@ -153,6 +153,8 @@ With the stream file, a table is displayed.
 Here, you can sort images by resolution or number of spots.
 By clicking a row, the selected image can be displayed.
 
+<img width="800" height="522" alt="hdfsee" src="https://github.com/user-attachments/assets/8f4a439d-d3e1-4710-b43c-847f1b96aff9" />
+
 Key bindings are as follows:
 
 * F3 or `[View]-[Set binning]`  
