@@ -296,6 +296,10 @@ $ bash ~/scripts/cell.sh xg-282019-500.stream
  79.28  79.28  38.03  90.00  90.00  90.00 sigma   0.07   0.07   0.05   0.00   0.00   0.00
 ```
 
+**Note to users of earlier CrystFEL versions**:
+CrystFEL 0.11 introduced `align_detector` and removed `geoptimiser` and `detector-shift`.
+Stream files written by CrystFEL >= 0.11 do not have `predict_refine/det_shift` attributes and are incompatible with these commands from earlier versions.
+
 ## Optimization of spot finding parameters
 
 CrystFEL has several spot finding algorithms.
