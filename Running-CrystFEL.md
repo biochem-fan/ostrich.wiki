@@ -414,7 +414,7 @@ cd ..
 mkdir indexing
 cd indexing
 
-cp ../spotfinding-test/sfx.cell .
+cp ../spotfind-test/sfx.cell .
 ls ../*/run*.h5 | sort > Lysozyme.lst # make the run list
 ln -s ../clen-test2/sacla-26apr-tutorial-500-lv0.geom .
 
@@ -516,4 +516,4 @@ qsub -v TARGET=Lysozyme.lst,METHOD=xgandalf -q psmall -l nodes=10:ppn=48 bulk-in
 Then merge stream files with `process_hkl` or `partialator`.
 From now on, there is nothing specific to SACLA.
 
-Tips for merging will be added later.
+Tips for merging and advanced geometry refinement (e.g. tilt) will be added later.
