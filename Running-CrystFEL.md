@@ -172,28 +172,54 @@ OUTPUT=xg-$TARGET-$CLEN.stream
 OUTPUT_MILLE=xg-$TARGET-$CLEN.bin
 rm -f $OUTPUT
 
-indexamajig -i $TARGET.lst -o $OUTPUT -j 16 -g sacla-26apr-tutorial-$CLEN.geom -p ./sfx.cell --indexing=xgandalf --peaks=peakfinder8 --threshold=0 --min-pix-count=2 --local-bg-radius=3 --min-snr=5.0 --int-radius=3,4,7 --mille  --mille-file=$OUTPUT_MILLE
+indexamajig -i $TARGET.lst -o $OUTPUT -j 16 -g sacla-REPLACEME-$CLEN.geom -p ./sfx.cell --indexing=xgandalf \ 
+     --peaks=peakfinder8 --threshold=0 --min-pix-count=2 --local-bg-radius=3 --min-snr=5.0 --int-radius=3,4,7 \ 
+     --mille --mille-file=$OUTPUT_MILLE
 ```
+
+Note the `-mille` and `--mille-file` arguments.
+They instruct `indexamajig` to write information (calculated and observed spot positions and gradients) necessary for geometry refinement.
 
 Submit jobs:
 
 ```bash
-for len in `seq 490 5 520`; do qsub -v TARGET=282019.lst,CLEN=$len index-xg-p8-mille-clen.sh; done
+for len in `seq 490 5 520`; do
+    qsub -v TARGET=282019.lst,CLEN=$len index-xg-p8-mille-clen.sh;
+done
+```
+
+Do not panic! If you are unfamiliar with for-loops in BASH, the above command is equivalent to the followings:
+
+```bash
+qsub -v TARGET=282019.lst,CLEN=490 index-xg-p8-mille-clen.sh;
+qsub -v TARGET=282019.lst,CLEN=495 index-xg-p8-mille-clen.sh;
+qsub -v TARGET=282019.lst,CLEN=500 index-xg-p8-mille-clen.sh;
+qsub -v TARGET=282019.lst,CLEN=505 index-xg-p8-mille-clen.sh;
+qsub -v TARGET=282019.lst,CLEN=510 index-xg-p8-mille-clen.sh;
+qsub -v TARGET=282019.lst,CLEN=515 index-xg-p8-mille-clen.sh;
+qsub -v TARGET=282019.lst,CLEN=520 index-xg-p8-mille-clen.sh;
 ```
 
 If you are working not on SACLA HPC, but locally, run the following (much slower):
 
 ```bash
-for len in `seq 490 5 520`; do TARGET=282019.lst CLEN=$len sh index-xg-p8-mille-clen.sh; done
+for len in `seq 490 5 520`; do
+    TARGET=282019.lst CLEN=$len bash index-xg-p8-mille-clen.sh
+done
 ```
 
-Wait a few minutes until all jobs finish.
 Use `qstat -u YOUR_ACCOUNT_NAME` to see the status of your jobs.
+Wait a few minutes until all jobs finish.
 
 Examine the indexing rate. The `index_rate` command is a bash function defined in our `setup.sh` as follows.
 
 ```bash
-index_rate() { for f in "$@";  do echo -n $f; awk '/Ev/ {ev +=1} /Cell/ {cell += 1} END{print " ", ev, cell, cell     * 100/ev}' $f; done }
+index_rate() {
+    for f in "$@"; do
+        echo -n $f;
+        awk '/Ev/ {ev +=1} /Cell/ {cell += 1} END{print " ", ev, cell, cell * 100/ev}' $f;
+    done
+}
 ```
 
 The result is a table.
@@ -213,16 +239,20 @@ xg-282019-520.stream  479 2 0.4175378
 The distance 50.0 mm looks good.
 
 Let’s refine the beam center and the distance of the whole detector, while keeping relative positions and rotations of individual sensors fixed.
-To do this, we specify level 0 (`-l0`).
-We allow the refinement of the camera length (--camera-length).
+`align_detector` takes the input (original) geometry file name (`-g`), the output (refined) geometry file name (`-o`) and Millepede file(s).
+We specify level 0 (`-l0`) to refine all panels as one single rigid body.
+We allow the refinement of the camera length (`--camera-length`).
 
 ```bash
-for len in 490 495 500 505 510; do  align_detector -g sacla-26apr-tutorial-$len.geom -o sacla-26apr-tutorial-$len-lv0.geom xg-282019-$len.bin -l0  --camera-length --panel-totals 2>&1 |tee sacla-26apr-tutorial-$len-lv0.log; done  
+for len in 490 495 500 505 510; do
+  align_detector -g sacla-26apr-tutorial-$len.geom -o sacla-26apr-tutorial-$len-lv0.geom xg-282019-$len.bin \
+                 -l0 --camera-length --panel-totals 2>&1 | tee sacla-26apr-tutorial-$len-lv0.log;
+done  
 ```
 
 This prints a log of messages but finishes in a few seconds.
 
-To check how much shifts were applied, check the last lines of the log files.
+To check how much shifts were applied, look at the last lines of the log files.
 Because all panels moved together in this level 0 refinement, you can just look at the first panel, which is called `prb00` in CITIUS and `q0` in MPCCD.
 
 ```bash
@@ -235,14 +265,14 @@ sacla-26apr-tutorial-510-lv0.log:   prb00:   -0.095   -0.055   -1.169        0.0
 ```
 
 The first three columns are translations along X, Y, Z in mm.
-If you add this to the initial distance, 49.0 mm becomes 49.681 mm, 49.5 mm becomes 49.732 mm, 50.0 mm becomes 49.762 mm and 50.5 mm becomes 49.811 mm.
-Thus, despite initial value dependency, the program is insisting that the real distance is around 49.8 mm.
+If you add the Z shift to the initial distance, 49.0 mm becomes 49.681 mm, 49.5 mm becomes 49.732 mm, 50.0 mm becomes 49.762 mm and 50.5 mm becomes 49.811 mm.
+Thus, despite tiny initial value dependency, the program is insisting that the real distance is around 49.8 mm.
 
 Also note that the beam center was corrected by ~ (-0.09, 0.05) mm.
 Because the pixel size of CITIUS is 72.6 um, the shift is more than 1 px.
 
 Now that we applied Bravais lattice constraints, we should check the distribution of unit cell parameters again.
-When we can be certain that the distribution is unimodal, you can use a command line tool:
+When we can be certain that the distribution is unimodal, you can use a command line tool instead of the `cell_explorer` GUI.
 
 ```bash
 $ bash ~/scripts/cell.sh xg-282019-500.stream
@@ -252,7 +282,7 @@ $ bash ~/scripts/cell.sh xg-282019-500.stream
 This command **should not be used on the indexing results without prior cell information**.
 Without it, the indexing results almost certainly contain many outliers and the mean values can be misleading.
 
-With new parameters at hand, we perform the second round of indexing and optimization in the `clen-test2` directory.
+With new unit cell parameters at hand, let's perform the second round of indexing and optimization in the `clen-test2` directory.
 
 ```bash
 cd ..
@@ -277,7 +307,8 @@ xg-282019-500.stream  479 464 96.8685
 Refine the distance and the beam center again:
 
 ```bash
-len=500 align_detector -g sacla-26apr-tutorial-$len.geom -o sacla-26apr-tutorial-$len-lv0.geom xg-282019-$len.bin -l0  --camera-length --panel-totals 2>&1 |tee sacla-26apr-tutorial-$len-lv0.log
+len=500 align_detector -g sacla-26apr-tutorial-$len.geom -o sacla-26apr-tutorial-$len-lv0.geom xg-282019-$len.bin \
+    -l0 --camera-length --panel-totals 2>&1 | tee sacla-26apr-tutorial-$len-lv0.log
 ```
 
 and check the change.
@@ -303,31 +334,58 @@ Stream files written by CrystFEL >= 0.11 do not have `predict_refine/det_shift` 
 ## Optimization of spot finding parameters
 
 CrystFEL has several spot finding algorithms.
-Our recommendation is the `peakfinder8` algorithm.
-It uses radial averages to estimate the background level.
+Our recommendation is the `peakfinder8` algorithm, which uses radial averages to estimate the background level.
 Compared to the `zaef` algorithm, it usually provides higher indexing rates.
 
-There are four parameters you can tweak: `threshold`, `min-snr`, `local-bg-radius` and `min-pix-count`.
+Note that we do not use OSTRICH’s spot list for indexing in CrystFEL.
+Otherwise you have to repeat hit finding in OSTRICH many times, which takes long and wastes disk space.
+The spot finding quality in OSTRICH is not very important, as long as it can distinguish hits from non-hits.
+If you tune parameters, you might get 0.5 % more hits, but these additional images tend to be very weak and do not contribute much signal anyway.
+I do not think it is worth the effort and computational cost.
+
+The `peakfinder8` algorithm have four parameters you can tweak: `threshold`, `min-snr`, `local-bg-radius` and `min-pix-count`.
 The defaults are 0, 5, 3 and 2 respectively.
-We found that `min-snr` is the most important parameter.
-We usually try from 4 to 6 by 0.5.
-Sometimes non-zero `threshold` (e.g. 100) is better.
-`local-bg-radius` and `min-pix-count` rarely need tweaking.
+My experience indicated that `min-snr` is the most important parameter.
+I usually try from 4 to 6 by 0.5.
+If 6 give the best, I extend the range to 6.5 or 7.0.
+For `threshold`, the default value, 0, is usually fine but sometimes 100 is better.
+`local-bg-radius` and `min-pix-count` rarely need changing.
+
+Set up the `spotfind-test` directory as follows:
 
 ```bash
+cd ..
+mkdir spotfind-test
 ln -s ../clen-test2/sacla-26apr-tutorial-500-lv0.geom .
 ln -s ../clen-test/282019.lst .
 cp ../clen-test2/sfx.cell .
-vim sfx.cell # Update cell parameters
+vim sfx.cell # Update the unit cell parameters
 
 cp /home/sacla_sfx_app/packages/scripts/index-xg-p8.sh .
 vim index-xg-p8.sh # Update the geometry file name
 
+qsub -v TARGET=282019.lst,MPX=2,LBG=3,THRESH=0,SNR=4.5 index-xg-p8.sh
 qsub -v TARGET=282019.lst,MPX=2,LBG=3,THRESH=0,SNR=5.0 index-xg-p8.sh
 qsub -v TARGET=282019.lst,MPX=2,LBG=3,THRESH=0,SNR=5.5 index-xg-p8.sh
-qsub -v TARGET=282019.lst,MPX=2,LBG=3,THRESH=0,SNR=4.5 index-xg-p8.sh
 qsub -v TARGET=282019.lst,MPX=2,LBG=3,THRESH=0,SNR=6.0 index-xg-p8.sh
+```
+
+```
+$ index_rate *.stream
+xg-282019-p8-th0-snr4.5-minpix2-lbg3.stream  479 465 97.0772
+xg-282019-p8-th0-snr5.0-minpix2-lbg3.stream  479 464 96.8685
+xg-282019-p8-th0-snr5.5-minpix2-lbg3.stream  479 465 97.0772
+xg-282019-p8-th0-snr6.0-minpix2-lbg3.stream  479 466 97.286
+```
+
+SNR 6.0 looks the best.
+Let's test if a higher `min-snr` and/or `threshold` is better.
+
+```bash
 qsub -v TARGET=282019.lst,MPX=2,LBG=3,THRESH=0,SNR=6.5 index-xg-p8.sh
+qsub -v TARGET=282019.lst,MPX=2,LBG=3,THRESH=100,SNR=5.5 index-xg-p8.sh
+qsub -v TARGET=282019.lst,MPX=2,LBG=3,THRESH=100,SNR=6.0 index-xg-p8.sh
+qsub -v TARGET=282019.lst,MPX=2,LBG=3,THRESH=100,SNR=6.5 index-xg-p8.sh
 ```
 
 ```
@@ -337,32 +395,19 @@ xg-282019-p8-th0-snr5.0-minpix2-lbg3.stream  479 464 96.8685
 xg-282019-p8-th0-snr5.5-minpix2-lbg3.stream  479 465 97.0772
 xg-282019-p8-th0-snr6.0-minpix2-lbg3.stream  479 466 97.286
 xg-282019-p8-th0-snr6.5-minpix2-lbg3.stream  479 465 97.0772
-```
-
-SNR 6.0 looks the best.
-Let's test if a higher `threshold` is better.
-
-```bash
-qsub -v TARGET=282019.lst,MPX=2,LBG=3,THRESH=100,SNR=6.0 index-xg-p8.sh
-qsub -v TARGET=282019.lst,MPX=2,LBG=3,THRESH=100,SNR=6.5 index-xg-p8.sh
-qsub -v TARGET=282019.lst,MPX=2,LBG=3,THRESH=100,SNR=5.5 index-xg-p8.sh
-```
-
-```
-$ index_rate *th100*.stream
 xg-282019-p8-th100-snr5.5-minpix2-lbg3.stream  479 465 97.0772
 xg-282019-p8-th100-snr6.0-minpix2-lbg3.stream  479 466 97.286
 xg-282019-p8-th100-snr6.5-minpix2-lbg3.stream  479 465 97.0772
 ```
 
-`threshold` does not matter in this case.
+`threshold` did not matter in this case.
 
 This concludes that the best spotfinding parameters are `--snr=6.0 --threshold=0 --min-pix-count=2 --local-bg-radius=3`.
 
 ## Bulk indexing and individual panel refinement
 
 To refine individual panels, we need more indexed images.
-Let's process all images.
+Let's process all images in the new `indexing` directory.
 
 ```sh
 cd ..
@@ -373,31 +418,36 @@ cp ../spotfinding-test/sfx.cell .
 ls ../*/run*.h5 | sort > Lysozyme.lst # make the run list
 ln -s ../clen-test2/sacla-26apr-tutorial-500-lv0.geom .
 
-# TODO: cp run*.sh here!
-
-vim run-index-cmd.sh # update spot finding parameters and geometry file name
+cp /home/sacla_sfx_app/packages/scripts/bulk-index.sh .
+cp /home/sacla_sfx_app/packages/scripts/run-index-mille.sh .
 ```
 
-Because this takes some time, we use more 10 full nodes from the `psmall` queue.
+Edit the `indexamajig` arguments in the `run-index-mille.sh`.
+You should update the geometry file name (`-g`) and spot finding parameters (`--threshold` and `--min-snr`).
+
+```bash
+indexamajig -i - -o $OUTPUT -j 16 -g sacla-26apr-tutorial-500-lv0.geom \
+   -p ./sfx.cell --indexing=$METHOD --mille --mille-file=$OUTPUT_MILLE \
+   --peaks=peakfinder8 --threshold=0 --min-snr=6.0 --min-pix-count=2 --local-bg-radius=3 --int-radius=3,4,7 <<EOF  
+$TARGET
+EOF
+```
+
+To process multipple runs quickly, we use 10 full nodes from the `psmall` queue.
 Each node (48 cores) runs three sub-jobs, 16 cores each.
 
+`bulk-index.sh` is the master script that should be submitted to the queue system.
+It internally launches many `run-index-mille.sh` processes on allocated nodes.
+
 ```bash
-qsub -v TARGET=Lysozyme.lst,METHOD=xgandalf -q psmall -l nodes=10:ppn=48 run.sh
+qsub -v TARGET=Lysozyme.lst,METHOD=xgandalf -q psmall -l nodes=10:ppn=48 bulk-index.sh
 ```
 
-If the queue is busy and your job does not start, reduce 10 to a smaller number.
-You can also run this in your priority queue but do not use all nodes.
+If the queue is busy and your job does not start, reduce the number of nodes from 10 to a smaller number.
+You can also run this in your priority queue but do not use all nodes;
 Otherwise OSTRICH jobs will pile up.
 
-When the job is done, first tidy up the outputs.
-
-```bash
-mkdir parts mille
-mv run*.stream parts
-mv run*.bin parts
-```
-
-Combine all stream files and get a summary statistics.
+When the job is done, combine all stream files and get a summary statistics.
 
 ```bash
 $ cat parts/run2820*.stream > Lysozyme.stream
@@ -413,12 +463,15 @@ $ summary_stream Lysozyme.stream
 Perform detector alignment.
 
 ```bash
-align_detector -g sacla-26apr-tutorial-500-lv0.geom -o sacla-26apr-tutorial-500-opt.geom mille/run2820{19..33}-*.bin -l1  --camera-length --panel-totals 2>&1 | tee sacla-26apr-tutorial-500-opt.log
+align_detector -g sacla-26apr-tutorial-500-lv0.geom -o sacla-26apr-tutorial-500-opt.geom \
+    mille/run2820{19..33}-*.bin -l1 --camera-length --panel-totals 2>&1 | tee sacla-26apr-tutorial-500-opt.log
 ```
 
+This time we use Mille data files for runs 282019 to 282033.
 The last run (282034) is excluded from the refinement to use it for cross-validation later.
+We specify `-l1` instead of `-l0` to refine individual sensor panels.
 
-This will print the following warning but this can be safely ignored.
+This prints the following warning but this can be safely ignored.
 We are combining results from multiple `indexamajig` runs, so the modification times are obviously different.
 
 > WARNING: The modification times of the Mille data files differ by more than one minute.
@@ -440,3 +493,27 @@ The final lines print the applied corrections.
    prb06:    0.055   -0.066   -0.089        0.000°    0.000°   -0.056°
    prb07:    0.104    0.024   -0.089        0.000°    0.000°   -0.066°
 ```
+
+You should index all runs again using the new geometry file `sacla-26apr-tutorial-500-opt.geom`.
+
+```bash
+cd ..
+mkdir indexing-opt
+cd indexing-opt
+
+cp ../indexing/sfx.cell .
+vim sfx.cell # Update the unit cell parameters
+cp ../indexing/sacla-26apr-tutorial-500-opt.geom .
+ln -s ../indexing/Lysozyme.lst .
+
+cp ../indexing/bulk-index.sh .
+cp ../indexing/run-index-mille.sh .
+vim run-index-mille.sh # Update the geometry file name to sacla-26apr-tutorial-500-opt.geom
+
+qsub -v TARGET=Lysozyme.lst,METHOD=xgandalf -q psmall -l nodes=10:ppn=48 bulk-index.sh
+```
+
+Then merge stream files with `process_hkl` or `partialator`.
+From now on, there is nothing specific to SACLA.
+
+Tips for merging will be added later.
