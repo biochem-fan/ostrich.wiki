@@ -31,7 +31,7 @@ Many pages are not ready yet.
    * [[Running the pipeline]]
    * [[Running CrystFEL]]
    * [[Optimizing the results]]
-   * SACLA HPC system
+   * SACLA HPC system — Please look at the official manual
    * [[Online (realtime) analysis]]
    * [[Working with MPCCD images]]
    * [[Working with CITIUS images]]
@@ -39,5 +39,5 @@ Many pages are not ready yet.
 * Advanced topics
    * [Time-resolved experiments (without the timing tool)](https://github.com/biochem-fan/cheetah/wiki/Time-resolved-experiments-%28without-timing-tool%29) — the content of the Cheetah tutorial remains valid
    * [Time-resolved experiments (with the timing tool)](https://github.com/biochem-fan/cheetah/wiki/Time-resolved-experiments-%28with-timing-tool%29) — the content of the Cheetah tutorial remains valid
-   * [[Dealing with unusual geometry and mask]]
-   * [[Processing MPCCD images by DIALS]]
+   * [[Dealing with unusual geometries and masks]]
+   * [[Processing images by DIALS]]
