@@ -43,9 +43,11 @@ Because the width of the amplifier shield shadows depends on the detector and ex
 ![upper-left quadrant of the phase-3 detector](https://github.com/biochem-fan/cheetah/wiki/images/phase3.jpg)
 
 The image above shows the upper-left quadrant of an image from a phase-3 MPCCD detector.
-Notice blank (white) borders at the left.
-These are shadows from amplifier shields.
+Notice the blank (white) border at the left.
+This is the shadow from the amplifier shields.
+The white area at the upper-left corner is the shadow from the vacuum flange.
 They are also present in the compact MPCCD.
+
 The dark edges (prominent at the right) are unreliable pixels specific to a phase-3 detector.
 Finally, note the radial spot elongations due to parallax and bandwidth (1.5 %).
 
