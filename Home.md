@@ -33,7 +33,11 @@ Many pages are not ready yet.
    * [[Optimizing the results]]
    * SACLA HPC system
    * [[Online (realtime) analysis]]
+   * [[Working with MPCCD images]]
+   * [[Working with CITIUS images]]
 
 * Advanced topics
    * [Time-resolved experiments (without the timing tool)](https://github.com/biochem-fan/cheetah/wiki/Time-resolved-experiments-%28without-timing-tool%29) — the content of the Cheetah tutorial remains valid
    * [Time-resolved experiments (with the timing tool)](https://github.com/biochem-fan/cheetah/wiki/Time-resolved-experiments-%28with-timing-tool%29) — the content of the Cheetah tutorial remains valid
+   * [[Dealing with unusual geometry and mask]]
+   * [[Processing MPCCD images by DIALS]]
