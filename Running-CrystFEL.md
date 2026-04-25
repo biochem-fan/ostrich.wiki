@@ -370,6 +370,8 @@ qsub -v TARGET=282019.lst,MPX=2,LBG=3,THRESH=0,SNR=5.5 index-xg-p8.sh
 qsub -v TARGET=282019.lst,MPX=2,LBG=3,THRESH=0,SNR=6.0 index-xg-p8.sh
 ```
 
+CrystFEL 0.12.0 has [a bug that creates an empty `mille-data.bin`](https://github.com/taw10/crystfel/issues/23), even when Millepede output is not requested by `--mille`. This bug has already been fixed in the development version. You can safely delete the file.
+
 ```
 $ index_rate *.stream
 xg-282019-p8-th0-snr4.5-minpix2-lbg3.stream  479 465 97.0772
