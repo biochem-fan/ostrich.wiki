@@ -10,6 +10,12 @@ Please use them at your own risk.
 
 For questions and bug reports, please contact me by email or via the repository's "Issues" page.
 
+Although not legally required, as a good academic practice, please please do the followings:
+
+- When you publish your results, please cite relevant papers:
+  Real time monitoring and hit finding were performed by OSTRICH (On-Site Tool for Rapid Image Conversion and Hitfinding), a new version of SACLA data processing pipeline [DOI: 10.1107/S1600576716005720] based on DIALS [DOI: 10.1107/S2059798317017235].
+- Please help method development by depositing raw diffraction patterns to [CXIDB](https://www.cxidb.org/index.html).
+
 As of April 2026, this tutorial and the pipeline use CrystFEL 0.12.0.
 
 NOTE: The older tutorial for the Cheeta-based pipeline is available at https://github.com/biochem-fan/cheetah/wiki. 
