@@ -78,7 +78,7 @@ mask = /entry/instrument/detector/pixel_mask
 to:
 
 ```
-mask = /pixel_mask
+mask = /pixelmask
 mask_file = ../mask.h5
 ```
 
