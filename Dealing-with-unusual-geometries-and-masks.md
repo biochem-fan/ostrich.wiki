@@ -52,7 +52,7 @@ Once you are happy with the result, copy `pixels.mask` to the directory you are 
 Restart OSTRICH with the following command line argument.
 
 ```sh
---ostrich_args=" pixels.mask=../pixels.mask "
+--ostrich_args=" mask=../pixels.mask "
 ```
 
 This must be given to the `ostrich_dispatcher.py`, not in `crystfel.args`, because this is an argument to OSTRICH, not CrystFEL.
